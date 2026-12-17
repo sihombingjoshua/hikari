@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#160805" />
+    <link rel="icon" type="image/png" href="icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <title>Hikari · catatan, ide &amp; riset</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">Hikari <span class="brand-star">✦</span></div>
+        <input id="search" class="search" type="search" placeholder="Cari catatan… (Ctrl+K)" autocomplete="off" />
+        <div class="actions">
+          <button id="install" class="btn btn-ghost hidden" title="Install Hikari sebagai aplikasi">Install</button>
+          <button id="review" class="btn btn-ghost" title="Review flashcards">
+            Review <span id="due-badge" class="badge hidden">0</span>
+          </button>
+          <button id="new-note" class="btn btn-accent" title="Catatan baru (Ctrl+N)">+ Baru</button>
+          <button id="toggle-graph" class="btn btn-ghost" title="Graph view">Graph</button>
+          <div class="menu-wrap">
+            <button id="export" class="btn btn-ghost" title="Export / import">Export</button>
+            <div id="export-menu" class="menu hidden">
+              <button type="button" data-action="md">Export Markdown (.md)</button>
+              <button type="button" data-action="json">Backup JSON</button>
+              <button type="button" data-action="import-md">Import Markdown…</button>
+              <button type="button" data-action="import">Import backup JSON…</button>
+            </div>
+            <input id="import-file" type="file" accept="application/json" hidden />
+            <input id="import-md-file" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden />
+          </div>
+          <button id="theme" class="btn btn-icon btn-ghost" title="Ganti tema">☀️</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="sidebar">
+          <section class="panel-section capture">
+            <h3>Braindump</h3>
+            <textarea id="capture" placeholder="Tumpahkan ide di sini… (Ctrl+Enter)"></textarea>
+            <button id="capture-btn" class="btn btn-accent btn-block">Simpan ide</button>
+          </section>
+
+          <section class="panel-section tags">
+            <h3>Tag</h3>
+            <div id="tag-list" class="tag-list"></div>
+          </section>
+
+          <footer id="stats" class="stats"></footer>
+        </aside>
+
+        <section class="list-panel">
+          <div class="list-head">
+            <h3 id="list-title">Semua Catatan</h3>
+          </div>
+          <div id="note-list" class="note-list"></div>
+        </section>
+
+        <section class="editor-panel">
+          <div id="editor" class="editor hidden">
+            <div class="editor-head">
+              <input id="note-title" class="note-title" placeholder="Judul catatan" autocomplete="off" />
+              <select id="note-type" class="type-select">
+                <option value="note">Catatan</option>
+                <option value="idea">Ide</option>
+                <option value="research">Riset</option>
+                <option value="source">Sumber</option>
+              </select>
+              <button id="delete-note" class="btn btn-danger" title="Hapus catatan">Hapus</button>
+            </div>
+
+            <div class="editor-meta">
+              <input id="note-tags" class="meta-input" placeholder="tag1, tag2" autocomplete="off" />
+              <input id="note-source" class="meta-input" placeholder="Sumber / URL (opsional)" autocomplete="off" />
+            </div>
+
+            <div class="editor-body">
+              <textarea id="note-content" class="note-content" placeholder="Tulis dengan Markdown… hubungkan ide dengan [[judul catatan]]"></textarea>
+              <div id="preview" class="preview md"></div>
+            </div>
+
+            <div class="editor-foot">
+              <div class="foot-tabs">
+                <button id="tab-backlinks" class="foot-tab active" type="button">Backlinks</button>
+                <button id="tab-cards" class="foot-tab" type="button">Flashcards <span id="cards-count-foot"></span></button>
+              </div>
+              <div id="foot-backlinks" class="foot-panel">
+                <div id="backlinks" class="backlinks"></div>
+              </div>
+              <div id="foot-cards" class="foot-panel hidden">
+                <div id="card-list" class="card-list"></div>
+                <div class="card-form">
+                  <input id="card-q" placeholder="Pertanyaan…" autocomplete="off" />
+                  <input id="card-a" placeholder="Jawaban…" autocomplete="off" />
+                  <button id="card-add" class="btn btn-accent" type="button">+ Kartu</button>
+                </div>
+                <div class="card-hint muted small">
+                  Tip: tulis <code>Pertanyaan :: Jawaban</code> di catatan, lalu
+                  <button id="card-extract" class="link-btn" type="button">ambil otomatis</button>.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="empty" class="empty">
+            <div class="empty-glyph">✦</div>
+            <h2>Mulai dari satu ide</h2>
+            <p>
+              Pilih catatan di kiri, atau tulis braindump cepat di sidebar.<br />
+              Tekan <kbd>Ctrl</kbd> + <kbd>N</kbd> untuk catatan baru.
+            </p>
+          </div>
+        </section>
+
+        <section id="graph-view" class="graph-view hidden">
+          <canvas id="graph-canvas"></canvas>
+          <div class="graph-hint">Klik node untuk membuka · drag untuk mengatur</div>
+          <button id="close-graph" class="btn btn-icon btn-ghost graph-close" title="Tutup">×</button>
+        </section>
+
+        <section id="review-view" class="review-view hidden">
+          <div class="review-card">
+            <div class="review-top">
+              <span id="review-progress" class="muted small"></span>
+              <button id="close-review" class="btn btn-icon btn-ghost" type="button" title="Tutup">×</button>
+            </div>
+
+            <div id="review-body">
+              <div id="review-note" class="review-note"></div>
+              <div id="review-question" class="review-question"></div>
+              <div id="review-answer" class="review-answer hidden"></div>
+              <button id="review-show" class="btn btn-accent btn-block" type="button">Tampilkan jawaban</button>
+              <div id="review-rates" class="review-rates hidden">
+                <button type="button" data-rate="again">Lagi<small></small></button>
+                <button type="button" data-rate="hard">Susah<small></small></button>
+                <button type="button" data-rate="good">Bagus<small></small></button>
+                <button type="button" data-rate="easy">Mudah<small></small></button>
+              </div>
+            </div>
+
+            <div id="review-done" class="review-done hidden">
+              <div class="empty-glyph">✦</div>
+              <h2>Selesai!</h2>
+              <p id="review-summary" class="muted"></p>
+              <button id="review-close-done" class="btn btn-accent" type="button">Tutup</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
