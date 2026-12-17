@@ -4,6 +4,8 @@ Aplikasi ringan untuk belajar, braindump, menghubungkan ide, dan riset.
 Semua data tersimpan lokal di browser (IndexedDB) — tanpa akun, tanpa server.
 Tampilan bertema hangat (oranye/terakota) dengan mode gelap & terang.
 
+![Tampilan Hikari](docs/screenshot.png)
+
 ## Menjalankan
 
 ```bash

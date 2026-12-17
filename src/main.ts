@@ -24,6 +24,8 @@ const $ = <T extends HTMLElement>(selector: string): T => {
   return el;
 };
 
+const X_ICON = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
+
 const els = {
   search: $<HTMLInputElement>("#search"),
   review: $<HTMLButtonElement>("#review"),
@@ -44,6 +46,7 @@ const els = {
   noteList: $<HTMLDivElement>("#note-list"),
   editor: $<HTMLDivElement>("#editor"),
   empty: $<HTMLDivElement>("#empty"),
+  emptyNew: $<HTMLButtonElement>("#empty-new"),
   title: $<HTMLInputElement>("#note-title"),
   type: $<HTMLSelectElement>("#note-type"),
   tags: $<HTMLInputElement>("#note-tags"),
@@ -165,8 +168,8 @@ function toast(message: string): void {
 function applySidebarCollapsed(collapsed: boolean, persist = true): void {
   sidebarCollapsed = collapsed;
   els.sidebar.classList.toggle("collapsed", collapsed);
-  els.sidebarToggle.textContent = collapsed ? "»" : "«";
   els.sidebarToggle.title = collapsed ? "Buka braindump" : "Minimize braindump";
+  els.sidebarToggle.setAttribute("aria-label", els.sidebarToggle.title);
   els.resizerSidebar.classList.toggle("disabled", collapsed);
   document.documentElement.style.setProperty(
     "--sidebar-w",
@@ -332,14 +335,18 @@ function renderList(): void {
 
     card.innerHTML = `
       <div class="note-card-top">
+        <span class="type-dot ${note.type}" title="${note.type}"></span>
         <span class="note-title">${escapeHtml(note.title || "Tanpa judul")}</span>
-        <span class="type-pill ${note.type}">${note.type}</span>
-      </div>
-      <div class="note-excerpt">${escapeHtml(excerpt)}</div>
-      <div class="note-meta">
-        ${note.tags.map((t) => `<span class="tag-pill">#${escapeHtml(t)}</span>`).join("")}
         <span class="note-date">${fmtDate(note.updatedAt)}</span>
       </div>
+      <div class="note-excerpt">${escapeHtml(excerpt)}</div>
+      ${
+        note.tags.length
+          ? `<div class="note-meta">${note.tags
+              .map((t) => `<span class="tag-text">#${escapeHtml(t)}</span>`)
+              .join("")}</div>`
+          : ""
+      }
     `;
     card.addEventListener("click", () => selectNote(note.id));
     els.noteList.append(card);
@@ -448,7 +455,8 @@ function renderCards(): void {
     del.type = "button";
     del.className = "btn btn-icon btn-danger card-del";
     del.title = "Hapus kartu";
-    del.textContent = "×";
+    del.setAttribute("aria-label", "Hapus kartu");
+    del.innerHTML = X_ICON;
     del.addEventListener("click", () => {
       void removeCard(card.id).then(() => {
         cards = cards.filter((c) => c.id !== card.id);
@@ -874,7 +882,6 @@ async function importMarkdownFile(file: File): Promise<void> {
 
 function applyTheme(theme: string): void {
   document.documentElement.dataset.theme = theme;
-  els.theme.textContent = theme === "dark" ? "☀️" : "🌙";
 }
 
 function toggleGraph(show?: boolean): void {
@@ -910,6 +917,7 @@ function wireEvents(): void {
   });
 
   els.newNote.addEventListener("click", () => void createNote());
+  els.emptyNew.addEventListener("click", () => void createNote());
   els.captureBtn.addEventListener("click", () => void braindump());
 
   els.title.addEventListener("input", () => updateCurrent({ title: els.title.value }));
