@@ -385,12 +385,28 @@ function renderStats(): void {
 
 function renderPreview(): void {
   els.preview.innerHTML = renderMarkdown(els.content.value);
+
   els.preview.querySelectorAll<HTMLAnchorElement>("a.wikilink").forEach((a) => {
     a.addEventListener("click", (e) => {
       e.preventDefault();
       openWikiLink(a.dataset.wikilink ?? "");
     });
   });
+
+  els.preview.querySelectorAll<HTMLInputElement>("input.task-list-item-checkbox").forEach((box, index) => {
+    box.addEventListener("change", () => toggleTaskInSource(index, box.checked));
+  });
+}
+
+/** Sinkronkan checklist di preview kembali ke isi catatan. */
+function toggleTaskInSource(index: number, checked: boolean): void {
+  const matches = [...els.content.value.matchAll(/^((?:\s*>\s*)*\s*[-*]\s+\[)( |x|X)(\])/gm)];
+  const match = matches[index];
+  if (!match) return;
+  const start = (match.index ?? 0) + match[1].length;
+  const next = `${els.content.value.slice(0, start)}${checked ? "x" : " "}${els.content.value.slice(start + 1)}`;
+  els.content.value = next;
+  updateCurrent({ content: next });
 }
 
 function renderBacklinks(): void {

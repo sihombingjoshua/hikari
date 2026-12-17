@@ -36,7 +36,7 @@ Hikari bisa di-install sebagai aplikasi dan tetap jalan offline:
 ## Fitur
 
 - **Braindump** cepat dari sidebar (`Ctrl+Enter`).
-- **Catatan Markdown** dengan preview langsung.
+- **Catatan Markdown** dengan preview langsung (GFM: tabel, checklist interaktif, blockquote, code block, dst).
 - **Idea connector**: tulis `[[judul catatan]]` untuk menghubungkan ide, lengkap dengan panel **backlinks**.
 - **Graph view**: lihat semua catatan dan koneksinya (klik node untuk membuka, drag untuk mengatur).
 - **Tag** otomatis dari `#tag` di isi catatan, plus filter lewat sidebar.

@@ -1157,6 +1157,73 @@ button {
   font-weight: 600;
 }
 
+.md blockquote {
+  margin: 8px 0;
+  padding: 4px 14px;
+  border-left: 2px solid var(--accent);
+  background: var(--hover);
+  border-radius: 0 6px 6px 0;
+  color: var(--muted);
+}
+
+.md ol {
+  margin: 5px 0;
+  padding-left: 22px;
+}
+
+.md table {
+  border-collapse: collapse;
+  margin: 10px 0;
+  width: 100%;
+  font-size: 12.5px;
+}
+
+.md th,
+.md td {
+  border: 1px solid var(--border);
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.md th {
+  background: var(--hover);
+  font-weight: 700;
+}
+
+.md tbody tr:nth-child(even) td {
+  background: var(--input-bg);
+}
+
+.md hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 14px 0;
+}
+
+.md img {
+  max-width: 100%;
+  border-radius: 8px;
+}
+
+.md del,
+.md s {
+  color: var(--muted);
+}
+
+.md .task-list-item {
+  list-style: none;
+}
+
+.md ul.contains-task-list {
+  padding-left: 20px;
+}
+
+.md input.task-list-item-checkbox {
+  accent-color: var(--accent);
+  margin-right: 7px;
+  cursor: pointer;
+}
+
 /* ---------- empty state ---------- */
 
 .empty {

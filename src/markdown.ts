@@ -1,3 +1,15 @@
+import MarkdownIt from "markdown-it";
+import taskLists from "markdown-it-task-lists";
+import DOMPurify from "dompurify";
+
+const md = new MarkdownIt({
+  html: false,
+  linkify: true,
+  breaks: false,
+});
+
+md.use(taskLists, { enabled: true, label: false, labelAfter: false });
+
 export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -7,77 +19,68 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-/** Renderer markdown mini tanpa dependensi. */
-export function renderMarkdown(source: string): string {
-  const codeBlocks: string[] = [];
-  let src = source.replace(/```(\w*)\n([\s\S]*?)```/g, (_m, _lang, body: string) => {
-    codeBlocks.push(`<pre class="md-code"><code>${escapeHtml(body)}</code></pre>`);
-    return `\u0000CODE${codeBlocks.length - 1}\u0000`;
-  });
+const SKIP_TAGS = new Set(["PRE", "CODE", "A", "SCRIPT", "STYLE", "TEXTAREA"]);
 
-  src = escapeHtml(src);
+function enhanceTextNode(text: Text): void {
+  const value = text.nodeValue ?? "";
+  const regex = /\[\[([^\]]+)\]\]|(^|[\s(])#([\p{L}\p{N}_-]+)/gu;
+  const matches = [...value.matchAll(regex)];
+  if (matches.length === 0) return;
 
-  const inline = (text: string): string =>
-    text
-      .replace(/`([^`]+)`/g, "<code>$1</code>")
-      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-      .replace(/\*([^*]+)\*/g, "<em>$1</em>")
-      .replace(
-        /\[\[([^\]]+)\]\]/g,
-        '<a href="#" class="wikilink" data-wikilink="$1">$1</a>',
-      )
-      .replace(
-        /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,
-        '<a href="$2" target="_blank" rel="noopener">$1</a>',
-      )
-      .replace(
-        /(^|\s)#([\p{L}\p{N}_-]+)/gu,
-        '$1<span class="tag">#$2</span>',
-      );
+  const frag = document.createDocumentFragment();
+  let last = 0;
 
-  const out: string[] = [];
-  let inList = false;
+  for (const match of matches) {
+    const index = match.index ?? 0;
+    if (index > last) frag.append(document.createTextNode(value.slice(last, index)));
 
-  for (const line of src.split("\n")) {
-    const heading = /^(#{1,6})\s+(.*)$/.exec(line);
-    const listItem = /^[-*]\s+(.*)$/.exec(line);
-
-    if (heading) {
-      if (inList) {
-        out.push("</ul>");
-        inList = false;
-      }
-      const level = heading[1].length;
-      out.push(`<h${level}>${inline(heading[2])}</h${level}>`);
-      continue;
-    }
-
-    if (listItem) {
-      if (!inList) {
-        out.push("<ul>");
-        inList = true;
-      }
-      out.push(`<li>${inline(listItem[1])}</li>`);
-      continue;
-    }
-
-    if (inList) {
-      out.push("</ul>");
-      inList = false;
-    }
-
-    if (line.trim() === "") {
-      out.push('<div class="md-gap"></div>');
+    if (match[1] !== undefined) {
+      const title = match[1].trim();
+      const anchor = document.createElement("a");
+      anchor.href = "#";
+      anchor.className = "wikilink";
+      anchor.dataset.wikilink = title;
+      anchor.textContent = title;
+      frag.append(anchor);
     } else {
-      out.push(`<p>${inline(line)}</p>`);
+      if (match[2]) frag.append(document.createTextNode(match[2]));
+      const span = document.createElement("span");
+      span.className = "tag";
+      span.textContent = `#${match[3]}`;
+      frag.append(span);
+    }
+
+    last = index + match[0].length;
+  }
+
+  if (last < value.length) frag.append(document.createTextNode(value.slice(last)));
+  text.replaceWith(frag);
+}
+
+/** Ubah [[wikilink]] dan #tag menjadi elemen, tanpa menyentuh code/link. */
+function enhance(root: ParentNode): void {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const targets: Text[] = [];
+  let node: Node | null;
+
+  while ((node = walker.nextNode())) {
+    const text = node as Text;
+    const parent = text.parentElement;
+    if (!parent || SKIP_TAGS.has(parent.tagName) || parent.closest("pre, code, a")) continue;
+    if (/\[\[[^\]]+\]\]|(^|[\s(])#[\p{L}\p{N}_-]+/u.test(text.nodeValue ?? "")) {
+      targets.push(text);
     }
   }
 
-  if (inList) out.push("</ul>");
+  for (const text of targets) enhanceTextNode(text);
+}
 
-  return out
-    .join("\n")
-    .replace(/\u0000CODE(\d+)\u0000/g, (_m, i: string) => codeBlocks[Number(i)] ?? "");
+export function renderMarkdown(source: string): string {
+  const clean = DOMPurify.sanitize(md.render(source), { USE_PROFILES: { html: true } });
+  const template = document.createElement("template");
+  template.innerHTML = clean;
+  enhance(template.content);
+  return template.innerHTML;
 }
 
 export function extractWikiLinks(content: string): string[] {
