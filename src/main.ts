@@ -1,5 +1,6 @@
 import "@fontsource-variable/manrope";
 import "./styles.css";
+import { registerSW } from "virtual:pwa-register";
 import {
   getMeta,
   loadCards,
@@ -92,6 +93,8 @@ const els = {
   panePreview: $<HTMLButtonElement>("#pane-preview"),
   modeSplit: $<HTMLButtonElement>("#mode-split"),
   modeTabs: $<HTMLButtonElement>("#mode-tabs"),
+  updateBar: $<HTMLDivElement>("#update-bar"),
+  updateReload: $<HTMLButtonElement>("#update-reload"),
   toast: $<HTMLDivElement>("#toast"),
 };
 
@@ -109,6 +112,7 @@ let reviewCurrent: Card | null = null;
 let reviewsToday = 0;
 let sessionReviewed = 0;
 let installPrompt: BeforeInstallPromptEvent | null = null;
+let updateSW: ((reloadPage?: boolean) => Promise<void>) | null = null;
 
 const SIDEBAR_RAIL = 52;
 let sidebarWidth = 240;
@@ -398,13 +402,31 @@ function renderPreview(): void {
   });
 }
 
+/** Baris task list beserta posisi karakter status di sumber. */
+function taskLines(content: string): { start: number; checked: boolean }[] {
+  const out: { start: number; checked: boolean }[] = [];
+  let inFence = false;
+  let offset = 0;
+
+  for (const line of content.split("\n")) {
+    if (/^\s*(```|~~~)/.test(line)) {
+      inFence = !inFence;
+    } else if (!inFence) {
+      const match = /^((?:\s*>\s*)*\s*[-*+]\s+\[)( |x|X)(\])/.exec(line);
+      if (match) {
+        out.push({ start: offset + match[1].length, checked: match[2].toLowerCase() === "x" });
+      }
+    }
+    offset += line.length + 1;
+  }
+  return out;
+}
+
 /** Sinkronkan checklist di preview kembali ke isi catatan. */
 function toggleTaskInSource(index: number, checked: boolean): void {
-  const matches = [...els.content.value.matchAll(/^((?:\s*>\s*)*\s*[-*]\s+\[)( |x|X)(\])/gm)];
-  const match = matches[index];
-  if (!match) return;
-  const start = (match.index ?? 0) + match[1].length;
-  const next = `${els.content.value.slice(0, start)}${checked ? "x" : " "}${els.content.value.slice(start + 1)}`;
+  const target = taskLines(els.content.value)[index];
+  if (!target) return;
+  const next = `${els.content.value.slice(0, target.start)}${checked ? "x" : " "}${els.content.value.slice(target.start + 1)}`;
   els.content.value = next;
   updateCurrent({ content: next });
 }
@@ -1117,6 +1139,25 @@ async function init(): Promise<void> {
 
   if (notes.length > 0) currentId = sorted()[0].id;
   renderAll();
+
+  // PWA: tawarkan reload saat ada versi baru, supaya sesi lama tidak tertahan.
+  updateSW = registerSW({
+    immediate: true,
+    onNeedRefresh() {
+      els.updateBar.classList.remove("hidden");
+    },
+    onOfflineReady() {
+      toast("Hikari siap dipakai offline.");
+    },
+    onRegisteredSW(_url, registration) {
+      if (!registration) return;
+      window.setInterval(() => void registration.update(), 60 * 60 * 1000);
+    },
+  });
+
+  els.updateReload.addEventListener("click", () => {
+    void flushSave().finally(() => void updateSW?.(true));
+  });
 }
 
 void init();

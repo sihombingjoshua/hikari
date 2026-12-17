@@ -8,7 +8,7 @@ const md = new MarkdownIt({
   breaks: false,
 });
 
-md.use(taskLists, { enabled: true, label: false, labelAfter: false });
+md.use(taskLists, { enabled: true, label: true, labelAfter: false });
 
 export function escapeHtml(value: string): string {
   return value
