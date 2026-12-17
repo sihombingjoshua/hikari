@@ -77,6 +77,18 @@ const els = {
   reviewSummary: $<HTMLParagraphElement>("#review-summary"),
   closeReview: $<HTMLButtonElement>("#close-review"),
   reviewCloseDone: $<HTMLButtonElement>("#review-close-done"),
+  workspace: $<HTMLElement>("#workspace"),
+  sidebar: $<HTMLElement>("#sidebar"),
+  sidebarToggle: $<HTMLButtonElement>("#sidebar-toggle"),
+  resizerSidebar: $<HTMLElement>("#resizer-sidebar"),
+  resizerList: $<HTMLElement>("#resizer-list"),
+  editorBody: $<HTMLDivElement>("#editor-body"),
+  editorResizer: $<HTMLElement>("#editor-resizer"),
+  editorTabs: $<HTMLDivElement>("#editor-tabs"),
+  paneWrite: $<HTMLButtonElement>("#pane-write"),
+  panePreview: $<HTMLButtonElement>("#pane-preview"),
+  modeSplit: $<HTMLButtonElement>("#mode-split"),
+  modeTabs: $<HTMLButtonElement>("#mode-tabs"),
   toast: $<HTMLDivElement>("#toast"),
 };
 
@@ -94,6 +106,14 @@ let reviewCurrent: Card | null = null;
 let reviewsToday = 0;
 let sessionReviewed = 0;
 let installPrompt: BeforeInstallPromptEvent | null = null;
+
+const SIDEBAR_RAIL = 52;
+let sidebarWidth = 240;
+let listWidth = 330;
+let writePct = 50;
+let sidebarCollapsed = false;
+let editorMode: "split" | "tabs" = "split";
+let editorPane: "write" | "preview" = "write";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -138,6 +158,145 @@ function toast(message: string): void {
   els.toast.classList.add("show");
   if (toastTimer !== undefined) window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => els.toast.classList.remove("show"), 2800);
+}
+
+// ---------- layout: sidebar, resizer, mode editor ----------
+
+function applySidebarCollapsed(collapsed: boolean, persist = true): void {
+  sidebarCollapsed = collapsed;
+  els.sidebar.classList.toggle("collapsed", collapsed);
+  els.sidebarToggle.textContent = collapsed ? "»" : "«";
+  els.sidebarToggle.title = collapsed ? "Buka braindump" : "Minimize braindump";
+  els.resizerSidebar.classList.toggle("disabled", collapsed);
+  document.documentElement.style.setProperty(
+    "--sidebar-w",
+    `${collapsed ? SIDEBAR_RAIL : sidebarWidth}px`,
+  );
+  if (persist) void setMeta("ui:sidebar-collapsed", collapsed ? "1" : "0");
+}
+
+function applyEditorMode(mode: "split" | "tabs", persist = true): void {
+  editorMode = mode;
+  const isTabs = mode === "tabs";
+  els.editorBody.classList.toggle("mode-tabs", isTabs);
+  els.editorBody.classList.toggle("mode-split", !isTabs);
+  els.editorTabs.classList.toggle("hidden", !isTabs);
+  els.modeSplit.classList.toggle("active", !isTabs);
+  els.modeTabs.classList.toggle("active", isTabs);
+  applyEditorPane(editorPane, false);
+  if (persist) void setMeta("ui:editor-mode", mode);
+}
+
+function applyEditorPane(pane: "write" | "preview", persist = true): void {
+  editorPane = pane;
+  els.editorBody.classList.toggle("show-write", pane === "write");
+  els.editorBody.classList.toggle("show-preview", pane === "preview");
+  els.paneWrite.classList.toggle("active", pane === "write");
+  els.panePreview.classList.toggle("active", pane === "preview");
+  if (persist) void setMeta("ui:editor-pane", pane);
+}
+
+interface ResizerOptions {
+  min: number;
+  max: number;
+  value: number;
+  defaultValue: number;
+  onResize: (value: number) => void;
+  onCommit: (value: number) => void;
+  compute?: (startValue: number, deltaX: number) => number;
+  isDisabled?: () => boolean;
+}
+
+function bindResizer(handle: HTMLElement, opts: ResizerOptions): void {
+  let value = opts.value;
+
+  const set = (next: number, commit = false): void => {
+    value = Math.min(opts.max, Math.max(opts.min, Math.round(next)));
+    opts.onResize(value);
+    if (commit) opts.onCommit(value);
+  };
+
+  handle.addEventListener("pointerdown", (e) => {
+    if (opts.isDisabled?.()) return;
+    e.preventDefault();
+    const startX = e.clientX;
+    const startValue = value;
+    handle.classList.add("dragging");
+    try {
+      handle.setPointerCapture(e.pointerId);
+    } catch {
+      // pointer sintetis / tidak aktif
+    }
+
+    const onMove = (ev: PointerEvent): void => {
+      const delta = ev.clientX - startX;
+      set(opts.compute ? opts.compute(startValue, delta) : startValue + delta);
+    };
+    const onUp = (): void => {
+      handle.classList.remove("dragging");
+      handle.removeEventListener("pointermove", onMove);
+      handle.removeEventListener("pointerup", onUp);
+      opts.onCommit(value);
+    };
+
+    handle.addEventListener("pointermove", onMove);
+    handle.addEventListener("pointerup", onUp);
+  });
+
+  handle.addEventListener("dblclick", () => {
+    if (opts.isDisabled?.()) return;
+    set(opts.defaultValue, true);
+  });
+}
+
+function wireResizers(): void {
+  bindResizer(els.resizerSidebar, {
+    min: 190,
+    max: 430,
+    value: sidebarWidth,
+    defaultValue: 240,
+    onResize: (v) => {
+      sidebarWidth = v;
+      if (!sidebarCollapsed) document.documentElement.style.setProperty("--sidebar-w", `${v}px`);
+    },
+    onCommit: (v) => {
+      sidebarWidth = v;
+      void setMeta("layout:sidebar-w", String(v));
+    },
+    isDisabled: () => sidebarCollapsed,
+  });
+
+  bindResizer(els.resizerList, {
+    min: 240,
+    max: 560,
+    value: listWidth,
+    defaultValue: 330,
+    onResize: (v) => {
+      listWidth = v;
+      document.documentElement.style.setProperty("--list-w", `${v}px`);
+    },
+    onCommit: (v) => {
+      listWidth = v;
+      void setMeta("layout:list-w", String(v));
+    },
+  });
+
+  bindResizer(els.editorResizer, {
+    min: 20,
+    max: 80,
+    value: writePct,
+    defaultValue: 50,
+    compute: (start, dx) => start + (dx / Math.max(els.editorBody.clientWidth, 1)) * 100,
+    onResize: (v) => {
+      writePct = v;
+      document.documentElement.style.setProperty("--write-pct", `${v}%`);
+    },
+    onCommit: (v) => {
+      writePct = v;
+      void setMeta("layout:write-pct", String(v));
+    },
+    isDisabled: () => editorMode === "tabs",
+  });
 }
 
 // ---------- render ----------
@@ -773,6 +932,12 @@ function wireEvents(): void {
     if (e.key === "Enter") void addCard();
   });
 
+  els.sidebarToggle.addEventListener("click", () => applySidebarCollapsed(!sidebarCollapsed));
+  els.modeSplit.addEventListener("click", () => applyEditorMode("split"));
+  els.modeTabs.addEventListener("click", () => applyEditorMode("tabs"));
+  els.paneWrite.addEventListener("click", () => applyEditorPane("write"));
+  els.panePreview.addEventListener("click", () => applyEditorPane("preview"));
+
   els.review.addEventListener("click", openReview);
   els.reviewShow.addEventListener("click", revealAnswer);
   els.reviewRates.addEventListener("click", (e) => {
@@ -895,10 +1060,37 @@ async function init(): Promise<void> {
   for (const note of notes) {
     note.tags = extractTags(note.content, note.tags ?? []);
   }
-  applyTheme((await getMeta("theme")) ?? "dark");
-  const savedReviews = await getMeta(`reviews:${dateKey()}`);
+
+  const [theme, savedReviews, sidebarMeta, listMeta, collapsedMeta, modeMeta, paneMeta, writeMeta] =
+    await Promise.all([
+      getMeta("theme"),
+      getMeta(`reviews:${dateKey()}`),
+      getMeta("layout:sidebar-w"),
+      getMeta("layout:list-w"),
+      getMeta("ui:sidebar-collapsed"),
+      getMeta("ui:editor-mode"),
+      getMeta("ui:editor-pane"),
+      getMeta("layout:write-pct"),
+    ]);
+
+  applyTheme(theme ?? "dark");
   reviewsToday = savedReviews ? Number(savedReviews) || 0 : 0;
+
+  sidebarWidth = Number(sidebarMeta) || 240;
+  listWidth = Number(listMeta) || 330;
+  writePct = Number(writeMeta) || 50;
+
+  document.documentElement.style.setProperty("--sidebar-w", `${sidebarWidth}px`);
+  document.documentElement.style.setProperty("--list-w", `${listWidth}px`);
+  document.documentElement.style.setProperty("--write-pct", `${writePct}%`);
+
+  applySidebarCollapsed(collapsedMeta === "1", false);
+  applyEditorMode(modeMeta === "tabs" ? "tabs" : "split", false);
+  applyEditorPane(paneMeta === "preview" ? "preview" : "write", false);
+
   wireEvents();
+  wireResizers();
+
   if (notes.length > 0) currentId = sorted()[0].id;
   renderAll();
 }

@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#160805" />
     <link rel="icon" type="image/png" href="icons/icon-192.png" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-    <title>Hikari · catatan, ide &amp; riset</title>
+    <title>Hikari</title>
   </head>
   <body>
     <div id="app">
@@ -35,21 +35,28 @@
         </div>
       </header>
 
-      <main class="workspace">
-        <aside class="sidebar">
-          <section class="panel-section capture">
-            <h3>Braindump</h3>
-            <textarea id="capture" placeholder="Tumpahkan ide di sini… (Ctrl+Enter)"></textarea>
-            <button id="capture-btn" class="btn btn-accent btn-block">Simpan ide</button>
-          </section>
+      <main class="workspace" id="workspace">
+        <aside class="sidebar" id="sidebar">
+          <button id="sidebar-toggle" class="sidebar-toggle" type="button" title="Minimize braindump">«</button>
+          <div class="rail-label">Braindump</div>
 
-          <section class="panel-section tags">
-            <h3>Tag</h3>
-            <div id="tag-list" class="tag-list"></div>
-          </section>
+          <div class="sidebar-content">
+            <section class="panel-section capture">
+              <h3>Braindump</h3>
+              <textarea id="capture" placeholder="Tumpahkan ide di sini… (Ctrl+Enter)"></textarea>
+              <button id="capture-btn" class="btn btn-accent btn-block">Simpan ide</button>
+            </section>
+
+            <section class="panel-section tags">
+              <h3>Tag</h3>
+              <div id="tag-list" class="tag-list"></div>
+            </section>
+          </div>
 
           <footer id="stats" class="stats"></footer>
         </aside>
+
+        <div id="resizer-sidebar" class="resizer" role="separator" aria-orientation="vertical" aria-label="Atur lebar braindump"></div>
 
         <section class="list-panel">
           <div class="list-head">
@@ -57,6 +64,8 @@
           </div>
           <div id="note-list" class="note-list"></div>
         </section>
+
+        <div id="resizer-list" class="resizer" role="separator" aria-orientation="vertical" aria-label="Atur lebar daftar catatan"></div>
 
         <section class="editor-panel">
           <div id="editor" class="editor hidden">
@@ -68,6 +77,10 @@
                 <option value="research">Riset</option>
                 <option value="source">Sumber</option>
               </select>
+              <div class="seg" role="group" aria-label="Mode editor">
+                <button id="mode-split" class="seg-btn active" type="button" title="Tulis & preview berdampingan">Split</button>
+                <button id="mode-tabs" class="seg-btn" type="button" title="Satu panel penuh">Tab</button>
+              </div>
               <button id="delete-note" class="btn btn-danger" title="Hapus catatan">Hapus</button>
             </div>
 
@@ -76,8 +89,14 @@
               <input id="note-source" class="meta-input" placeholder="Sumber / URL (opsional)" autocomplete="off" />
             </div>
 
-            <div class="editor-body">
+            <div id="editor-tabs" class="editor-tabs hidden">
+              <button id="pane-write" class="pane-tab active" type="button">Tulis</button>
+              <button id="pane-preview" class="pane-tab" type="button">Preview</button>
+            </div>
+
+            <div id="editor-body" class="editor-body mode-split show-write">
               <textarea id="note-content" class="note-content" placeholder="Tulis dengan Markdown… hubungkan ide dengan [[judul catatan]]"></textarea>
+              <div id="editor-resizer" class="resizer resizer-editor" role="separator" aria-orientation="vertical" aria-label="Atur lebar editor"></div>
               <div id="preview" class="preview md"></div>
             </div>
 

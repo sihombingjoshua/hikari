@@ -11,7 +11,7 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"],
       manifest: {
-        name: "Hikari · catatan, ide & riset",
+        name: "Hikari",
         short_name: "Hikari",
         description:
           "Aplikasi ringan untuk belajar, braindump, menghubungkan ide, dan riset. Data tersimpan lokal.",

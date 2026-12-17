@@ -39,6 +39,7 @@ Hikari bisa di-install sebagai aplikasi dan tetap jalan offline:
 - **Graph view**: lihat semua catatan dan koneksinya (klik node untuk membuka, drag untuk mengatur).
 - **Tag** otomatis dari `#tag` di isi catatan, plus filter lewat sidebar.
 - **Tipe catatan**: catatan, ide, riset, sumber.
+- **Tampilan fleksibel**: lebar sidebar, daftar catatan, dan editor bisa di-drag (double-click untuk reset), braindump di kiri bisa di-minimize, dan editor punya mode **Split** (tulis + preview) atau **Tab** (satu panel penuh).
 - **Flashcards & review**: buat kartu tanya-jawab per catatan (manual, atau otomatis dari baris `Pertanyaan :: Jawaban`), lalu review dengan penjadwalan spaced repetition (SM-2 ringan). Badge di tombol Review menunjukkan kartu yang jatuh tempo, dan statistik review harian tersimpan.
 - **Pencarian** global (`Ctrl+K` atau `Ctrl+P`).
 - **Export / import**: Markdown, backup JSON, dan import file Markdown.
