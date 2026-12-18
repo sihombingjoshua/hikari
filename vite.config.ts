@@ -17,8 +17,8 @@ export default defineConfig({
         description:
           "Aplikasi ringan untuk belajar, braindump, menghubungkan ide, dan riset. Data tersimpan lokal.",
         lang: "id",
-        theme_color: "#160805",
-        background_color: "#160805",
+        theme_color: "#12100e",
+        background_color: "#12100e",
         display: "standalone",
         orientation: "any",
         start_url: ".",

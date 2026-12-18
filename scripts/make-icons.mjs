@@ -76,9 +76,8 @@ function roundedRectAlpha(x, y, size, radius) {
 function drawIcon(size, { maskable = false, rounded = true } = {}) {
   const px = Buffer.alloc(size * size * 4);
   const center = size / 2;
-  const scale = maskable ? 0.66 : 0.86;
+  const scale = maskable ? 0.72 : 0.84;
   const reach = size * 0.34 * scale;
-  const glowRadius = size * 0.42 * scale;
 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
@@ -86,29 +85,18 @@ function drawIcon(size, { maskable = false, rounded = true } = {}) {
       const dy = y + 0.5 - center;
       const dist = Math.hypot(dx, dy);
 
-      // latar radial hangat
-      const t = Math.min(1, dist / (size * 0.62));
-      let color = [lerp(48, 16, t), lerp(15, 5, t), lerp(8, 3, t)];
+      // latar hangat, selaras dengan halaman
+      const t = y / size;
+      let color = [lerp(26, 18, t), lerp(21, 16, t), lerp(18, 14, t)];
 
-      // glow oranye
-      const glow = Math.max(0, 1 - dist / (glowRadius * 1.7));
-      color = mix(color, [255, 112, 54], Math.pow(glow, 2.4) * 0.85);
+      // pendar tipis di tengah
+      const glow = Math.max(0, 1 - dist / (size * 0.5));
+      color = mix(color, [62, 30, 20], Math.pow(glow, 2) * 0.5);
 
-      // inti terang
-      const core = Math.max(0, 1 - dist / (glowRadius * 0.28));
-      color = mix(color, [255, 236, 205], Math.pow(core, 1.4));
-
-      // sparkle ✦ (empat sinar)
-      const ax = Math.abs(dx);
-      const ay = Math.abs(dy);
-      const thin = reach * 0.11;
-      const rayH = Math.max(0, 1 - (ax / reach + ay / thin));
-      const rayV = Math.max(0, 1 - (ay / reach + ax / thin));
-      const sparkle = Math.min(1, Math.pow(Math.max(rayH, rayV), 0.85));
-      color = mix(color, [255, 224, 176], sparkle * 0.95);
-
-      const sparkleCore = Math.max(0, 1 - dist / (reach * 0.2));
-      color = mix(color, [255, 250, 240], sparkleCore);
+      // sparkle ✦ berlekuk, sama seperti brand mark di halaman
+      const star = Math.sqrt(Math.abs(dx) / reach) + Math.sqrt(Math.abs(dy) / reach);
+      const coverage = 1 - smooth(0.94, 1.06, star);
+      color = mix(color, [240, 118, 58], coverage);
 
       const alpha =
         rounded && !maskable
